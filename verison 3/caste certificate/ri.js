@@ -6587,67 +6587,191 @@ $(document).on("change", "input[name='341851']", function () {
 refreshCertificate();
 
 
+function initializeCombinedCertCascade(config) {
 
+  // Required
+  var purposeId   = config.purposeId;        // 346596
+  var welfareVal  = config.welfareValue || '3';
+  var certId      = config.certId;            // 346584 (radio group name)
+  var yesVal      = config.certYesValue || '1';
+  var includesId  = config.includesId;        // 346670 (checkbox group name)
+  var casteOptId  = config.casteOptionId;     // 346670_3 (the "Caste" checkbox id)
+  var purposeTxtId= config.purposeTextId;     // 346585
+  var casteId     = config.casteId;           // 346586 (search-dropdown input)
+  var othersId    = config.othersId;          // 346587
+  var syncMap = config.syncMap || [];
 
-function toggleCombinedCertFields() {
-    var isCasteChecked = $('#341851_5').is(':checked');
-    var purposeVal = $('#346597').val();
-
-    if (isCasteChecked && purposeVal === '3') {
-        $('#346588_1').closest('.trow').show();
-    } else {
-        $('#346588_1').closest('.trow').hide();
-        $('input[name="346588"]').prop('checked', false);
-        hideCombinedCertDetails();
+  function getRow(id) {
+    var $el = $('#' + id);
+    if ($el.length === 0) {
+      $el = $('[name="' + id + '"]').first();
     }
-}
+    return $el.closest('.trow');
+  }
 
-function toggleCombinedCertDetails() {
-    var combinedSelected = $('input[name="346588"]:checked').val();
+  function showRow(id) { getRow(id).show(); }
+  function hideRow(id) { getRow(id).hide(); }
 
-    if (combinedSelected === '1') { // Yes
-        $('#346589').closest('.trow').show();
-        $('#346590').closest('.trow').show();
-        updateCombinedCaste(); // decide 346591 visibility based on current 346590 value
+  function applyCascade() {
+
+    var purpose = $('#' + purposeId).val();
+
+    if (purpose === welfareVal) {
+      showRow(certId);
     } else {
-        hideCombinedCertDetails();
+      hideRow(certId);
+      hideRow(includesId);
+      hideRow(purposeTxtId);
+      hideRow(casteId);
+      hideRow(othersId);
+      return;
     }
+
+    var combinedCert = $('input[name="' + certId + '"]:checked').val();
+
+    if (combinedCert === yesVal) {
+      showRow(includesId);
+      showRow(purposeTxtId);
+    } else {
+      hideRow(includesId);
+      hideRow(purposeTxtId);
+      hideRow(casteId);
+      hideRow(othersId);
+      return;
+    }
+
+    var casteChecked = $('#' + casteOptId).is(':checked');
+
+    if (casteChecked) {
+      showRow(casteId);
+    } else {
+      hideRow(casteId);
+      hideRow(othersId);
+      return;
+    }
+
+    var casteVal = $.trim($('#' + casteId).val() || '').toUpperCase();
+
+    if (casteVal === 'OTHERS') {
+      showRow(othersId);
+    } else {
+      hideRow(othersId);
+    }
+  }
+
+  function initialHide() {
+    hideRow(certId);
+    hideRow(includesId);
+    hideRow(purposeTxtId);
+    hideRow(casteId);
+    hideRow(othersId);
+  }
+
+  function applySync() {
+    $.each(syncMap, function (_, pair) {
+      var isChecked = $('#' + pair.from).is(':checked');
+
+      if (isChecked && !$('#' + pair.to).is(':checked')) {
+        $('#' + pair.to).prop('checked', true); // no .trigger('change') here
+      }
+    });
+
+    if (typeof refreshCertificate === 'function') {
+      refreshCertificate();
+    }
+  }
+
+  $('#' + purposeId).on('change', applyCascade);
+  $('input[name="' + certId + '"]').on('change', applyCascade);
+  $('input[name="' + includesId + '"]').on('change', function () {
+    applySync();
+    applyCascade();
+  });
+  $('#' + casteId).on('input change', applyCascade);
+  $(document).on('mousedown', '#' + casteId + ' ~ div > div', function () {
+    setTimeout(applyCascade, 0);
+  });
+
+  initialHide();
+  applyCascade();
+  applySync();
 }
 
-function hideCombinedCertDetails() {
-    $('#346589').closest('.trow').hide()
-    $('#346590').closest('.trow').hide()
-    $('#346591').closest('.trow').hide()
-}
+  initializeCombinedCertCascade({
+    purposeId:     '346597',
+    certId:        '346588',
+    includesId:    '346671',
+    casteOptionId: '346671_3',
+    purposeTextId: '346589',
+    casteId:       '346590',
+    othersId:      '346591',
+    syncMap: [
+      { from: '346671_1', to: '341851_1' }, // Residence -> Residence
+      { from: '346671_2', to: '341851_3' }, // Income -> Income
+      { from: '346671_3', to: '341851_5' }  // Caste -> Caste/Community (Puducherry - Educational/Beneficiary)
+    ]
+  });
 
-function updateCombinedCaste() {
-    var caste = ($('#346590').val() || '').trim().toLowerCase();
-    var isOther = caste === 'others';
 
-    $('#346591').closest('.trow').toggle(isOther);
+// function toggleCombinedCertFields() {
+//     var isCasteChecked = $('#341851_5').is(':checked');
+//     var purposeVal = $('#346597').val();
 
-    $('#346591').val(
-        isOther ? $('#346591').val() : $('#346590').val()
-    );
-}
+//     if (isCasteChecked && purposeVal === '3') {
+//         $('#346588_1').closest('.trow').show();
+//     } else {
+//         $('#346588_1').closest('.trow').hide();
+//         $('input[name="346588"]').prop('checked', false);
+//         hideCombinedCertDetails();
+//     }
+// }
 
-$(document).ready(function () {
-    toggleCombinedCertFields();
-    toggleCombinedCertDetails();
+// function toggleCombinedCertDetails() {
+//     var combinedSelected = $('input[name="346588"]:checked').val();
 
-    $('#341851_5').on('change', function () {
-        toggleCombinedCertFields();
-    });
+//     if (combinedSelected === '1') { // Yes
+//         $('#346589').closest('.trow').show();
+//         $('#346590').closest('.trow').show();
+//         updateCombinedCaste(); // decide 346591 visibility based on current 346590 value
+//     } else {
+//         hideCombinedCertDetails();
+//     }
+// }
 
-    $('#346597').on('change', function () {
-        toggleCombinedCertFields();
-    });
+// function hideCombinedCertDetails() {
+//     $('#346589').closest('.trow').hide()
+//     $('#346590').closest('.trow').hide()
+//     $('#346591').closest('.trow').hide()
+// }
 
-    $('input[name="346588"]').on('change', function () {
-        toggleCombinedCertDetails();
-    });
+// function updateCombinedCaste() {
+//     var caste = ($('#346590').val() || '').trim().toLowerCase();
+//     var isOther = caste === 'others';
 
-    $('#346590, #346591').on('focus', function () {
-        updateCombinedCaste();
-    });
-});
+//     $('#346591').closest('.trow').toggle(isOther);
+
+//     $('#346591').val(
+//         isOther ? $('#346591').val() : $('#346590').val()
+//     );
+// }
+
+// $(document).ready(function () {
+//     toggleCombinedCertFields();
+//     toggleCombinedCertDetails();
+
+//     $('#341851_5').on('change', function () {
+//         toggleCombinedCertFields();
+//     });
+
+//     $('#346597').on('change', function () {
+//         toggleCombinedCertFields();
+//     });
+
+//     $('input[name="346588"]').on('change', function () {
+//         toggleCombinedCertDetails();
+//     });
+
+//     $('#346590, #346591').on('focus', function () {
+//         updateCombinedCaste();
+//     });
+// });

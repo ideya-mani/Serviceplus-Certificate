@@ -7035,151 +7035,127 @@ $(document).on("change", "input[name='339530']", function () {
 // --------------------------------
 refreshCertificate();
 
+function initializeCombinedCertCascade(config) {
 
+  // Required
+  var purposeId   = config.purposeId;        // 346596
+  var welfareVal  = config.welfareValue || '3';
+  var certId      = config.certId;            // 346584 (radio group name)
+  var yesVal      = config.certYesValue || '1';
+  var includesId  = config.includesId;        // 346670 (checkbox group name)
+  var casteOptId  = config.casteOptionId;     // 346670_3 (the "Caste" checkbox id)
+  var purposeTxtId= config.purposeTextId;     // 346585
+  var casteId     = config.casteId;           // 346586 (search-dropdown input)
+  var othersId    = config.othersId;          // 346587
+  var syncMap = config.syncMap || [];
 
-// function toggleCombinedCertFields() {
-//     var isCasteChecked = $('#339530_5').is(':checked');
-//     var purposeVal = $('#346596').val();
+  function getRow(id) {
+    var $el = $('#' + id);
+    if ($el.length === 0) {
+      $el = $('[name="' + id + '"]').first();
+    }
+    return $el.closest('.trow');
+  }
 
-//     if (isCasteChecked && purposeVal === '3') {
-//         $('#346584_1').closest('.trow').show();
-//     } else {
-//         $('#346584_1').closest('.trow').hide();
-//         $('input[name="346584"]').prop('checked', false);
-//         hideCombinedCertDetails();
-//     }
-// }
+  function showRow(id) { getRow(id).show(); }
+  function hideRow(id) { getRow(id).hide(); }
 
-// function toggleCombinedCertDetails() {
-//     var combinedSelected = $('input[name="346584"]:checked').val();
+  function applyCascade() {
 
-//     if (combinedSelected === '1') { // Yes
-//         $('#346585').closest('.trow').show();
-//         $('#346586').closest('.trow').show();
-//         updateCombinedCaste(); // decide 346587 visibility based on current 346586 value
-//     } else {
-//         hideCombinedCertDetails();
-//     }
-// }
+    var purpose = $('#' + purposeId).val();
 
-// function hideCombinedCertDetails() {
-//     $('#346585').closest('.trow')
-//     $('#346586').closest('.trow')
-//     $('#346587').closest('.trow')
-// }
-
-// function updateCombinedCaste() {
-//     var caste = ($('#346586').val() || '').trim().toLowerCase();
-//     var isOther = caste === 'others';
-
-//     $('#346587').closest('.trow').toggle(isOther);
-
-//     $('#346587').val(
-//         isOther ? $('#346587').val() : $('#346586').val()
-//     );
-// }
-
-// $(document).ready(function () {
-//     toggleCombinedCertFields();
-//     toggleCombinedCertDetails();
-
-//     $('#339530_5').on('change', function () {
-//         toggleCombinedCertFields();
-//     });
-
-//     $('#346596').on('change', function () {
-//         toggleCombinedCertFields();
-//     });
-
-//     $('input[name="346584"]').on('change', function () {
-//         toggleCombinedCertDetails();
-//     });
-
-//     $('#346586, #346587').on('input change', function () {
-//         updateCombinedCaste();
-//     });
-// });
-
-
-
-//=======================================
-// Purpose = Welfare → Combined Certificate question
-// → Combined Certificate Yes/No → dependent fields
-//=======================================
-$(document).ready(function () {
-
-    function toggleCombinedCertificateQuestion() {
-        var purposeIsWelfare = $('#346596').val() === "3"; // Welfare
-        var $combinedRow = $('#346584_1').closest('.trow');
-
-        if (purposeIsWelfare) {
-            $combinedRow.show();
-        } else {
-            $combinedRow.hide();
-            $('input[name="346584"]').prop('checked', false);
-        }
-
-        toggleCombinedCertificateFields(); // keep dependent fields in sync
+    if (purpose === welfareVal) {
+      showRow(certId);
+    } else {
+      hideRow(certId);
+      hideRow(includesId);
+      hideRow(purposeTxtId);
+      hideRow(casteId);
+      hideRow(othersId);
+      return;
     }
 
-    function toggleCombinedCertificateFields() {
-        var purposeIsWelfare = $('#346596').val() === "3";
-        var combinedYes = $('#346584_1').is(':checked');
-        var combinedNo = $('#346584_2').is(':checked');
+    var combinedCert = $('input[name="' + certId + '"]:checked').val();
 
-        var $purposeField    = $('#346585').closest('.trow');
-        var $casteField      = $('#346586').closest('.trow');
-        var $othersField     = $('#346587').closest('.trow');
-        var $residencyField  = $('#345725_1').closest('.trow');
-        var $cutoffField     = $('#345867').closest('.trow');
-
-        // NEW — State Caste details group, tied to the same
-        // residency condition
-        var $stateCasteField    = $('#343194').closest('.trow');
-        var $stateCategoryField = $('#343195').closest('.trow');
-        var $stateSerialField   = $('#343251').closest('.trow');
-        var $stateResolField    = $('#343196').closest('.trow');
-
-        var showYesFields = purposeIsWelfare && combinedYes;
-        var showNoFields  = purposeIsWelfare && combinedNo;
-
-        // Yes → Combined Certificate fields
-        if (showYesFields) {
-            $purposeField.show();
-            $casteField.show();
-            $othersField.closest('.trow').show();
-        } else {
-            $purposeField.hide();
-            $casteField.hide();
-            $othersField.closest('.trow').hide(); 
-        }
-
-        // No → Residency + Cut Off Date + State Caste details
-        if (showNoFields) {
-            $residencyField.show();
-            $cutoffField.show();
-            $stateCasteField.show();
-            $stateCategoryField.show();
-            $stateSerialField.show();
-            $stateResolField.show();
-        } else {
-            $residencyField.hide();
-            $cutoffField.hide();
-            $('input[name="345725"]').prop('checked', false);
-
-            $stateCasteField.hide();
-            $stateCategoryField.hide();
-            $stateSerialField.hide();
-            $stateResolField.hide(); 
-        }
+    if (combinedCert === yesVal) {
+      showRow(includesId);
+      showRow(purposeTxtId);
+    } else {
+      hideRow(includesId);
+      hideRow(purposeTxtId);
+      hideRow(casteId);
+      hideRow(othersId);
+      return;
     }
 
-    // Run on page load — covers edit mode where Purpose/Combined
-    // Certificate are already selected server-side
-    toggleCombinedCertificateQuestion();
+    var casteChecked = $('#' + casteOptId).is(':checked');
 
-    // Re-run when either driver changes
-    $('#346596').on('change', toggleCombinedCertificateQuestion);
-    $('input[name="346584"]').on('change', toggleCombinedCertificateFields);
+    if (casteChecked) {
+      showRow(casteId);
+    } else {
+      hideRow(casteId);
+      hideRow(othersId);
+      return;
+    }
 
-});
+    var casteVal = $.trim($('#' + casteId).val() || '').toUpperCase();
+
+    if (casteVal === 'OTHERS') {
+      showRow(othersId);
+    } else {
+      hideRow(othersId);
+    }
+  }
+
+  function initialHide() {
+    hideRow(certId);
+    hideRow(includesId);
+    hideRow(purposeTxtId);
+    hideRow(casteId);
+    hideRow(othersId);
+  }
+
+  function applySync() {
+    $.each(syncMap, function (_, pair) {
+      var isChecked = $('#' + pair.from).is(':checked');
+
+      if (isChecked && !$('#' + pair.to).is(':checked')) {
+        $('#' + pair.to).prop('checked', true); // no .trigger('change') here
+      }
+    });
+
+    if (typeof refreshCertificate === 'function') {
+      refreshCertificate();
+    }
+  }
+
+  $('#' + purposeId).on('change', applyCascade);
+  $('input[name="' + certId + '"]').on('change', applyCascade);
+  $('input[name="' + includesId + '"]').on('change', function () {
+    applySync();
+    applyCascade();
+  });
+  $('#' + casteId).on('input change', applyCascade);
+  $(document).on('mousedown', '#' + casteId + ' ~ div > div', function () {
+    setTimeout(applyCascade, 0);
+  });
+
+  initialHide();
+  applyCascade();
+  applySync();
+}
+
+  initializeCombinedCertCascade({
+    purposeId:     '346596',
+    certId:        '346584',
+    includesId:    '346670',
+    casteOptionId: '346670_3',
+    purposeTextId: '346585',
+    casteId:       '346586',
+    othersId:      '346587',
+    syncMap: [
+      { from: '346670_1', to: '339530_1' }, // Residence -> Residence
+      { from: '346670_2', to: '339530_3' }, // Income -> Income
+      { from: '346670_3', to: '339530_5' }  // Caste -> Caste/Community (Puducherry - Educational/Beneficiary)
+    ]
+  });

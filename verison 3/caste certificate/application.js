@@ -6706,7 +6706,7 @@ initializeCasteControl({
   resolutionId: "343179",
   source: "STATE",
   mode: "NORMAL",
-  others:false
+  others:true
 });
 
 // 2. Central Caste Certificate
@@ -6768,3 +6768,98 @@ initializeCasteControl({
   mode: "EWS",
   others:true 
 });
+
+
+
+// ============================================
+// convert To State Dropdown
+// ============================================
+function convertToStateDropdown(fieldId) {
+      var INDIAN_STATES = [
+        "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
+        "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand",
+        "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur",
+        "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab",
+        "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
+        "Uttar Pradesh", "Uttarakhand", "West Bengal"
+    ];
+    var $oldInput = $("#" + fieldId);
+    if (!$oldInput.length) return;
+
+    var existingVal = $oldInput.val();
+
+    var $select = $("<select>");
+
+    $select.attr({
+        id: fieldId,
+        name: fieldId,
+        tabindex: $oldInput.attr("tabindex"),
+        "data-type": "select",
+        "data-groupno": $oldInput.attr("data-groupno"),
+        required: $oldInput.attr("required"),
+        "aria-required": $oldInput.attr("aria-required")
+    });
+    $select.addClass($oldInput.attr("class"));
+
+    $select.append($("<option>").val("").text("Please Select"));
+    INDIAN_STATES.forEach(function (state) {
+        $select.append($("<option>").val(state).text(state));
+    });
+
+    $oldInput.replaceWith($select);
+
+    if (existingVal) {
+        $select.val(existingVal);
+    }
+}
+
+convertToStateDropdown('346694');
+
+// ============================================ 
+// Show/Hide "Others" fields based on caste selection
+// ============================================
+
+function initializeOthersToggle(casteId, othersIds, matchValue) {
+
+  // Allow either an array ['346695','346696'] or a comma-separated string '346695,346696'
+  if (typeof othersIds === 'string') {
+    othersIds = othersIds.split(',').map(function (s) { return s.trim(); });
+  }
+
+  matchValue = (matchValue || 'others').toUpperCase();
+
+  function getRow(id) {
+    var $el = $('#' + id);
+    if ($el.length === 0) {
+      $el = $('[name="' + id + '"]').first();
+    }
+    return $el.closest('.trow');
+  }
+
+  function showRow(id) { getRow(id).show(); }
+  function hideRow(id) { getRow(id).hide(); }
+
+  function applyToggle() {
+    var casteVal = $.trim($('#' + casteId).val() || '').toUpperCase();
+    var isOther = casteVal === matchValue;
+
+    othersIds.forEach(function (id) {
+      if (isOther) {
+        showRow(id);
+      } else {
+        hideRow(id);
+        $('#' + id).val('');
+      }
+    });
+  }
+
+  $('#' + casteId).on('input change', applyToggle);
+  $(document).on('mousedown', '#' + casteId + ' ~ div > div', function () {
+    setTimeout(applyToggle, 0);
+  });
+
+  applyToggle();
+} 
+
+
+initializeOthersToggle('343176', ['346695', '346694'], 'others');

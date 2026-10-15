@@ -6269,7 +6269,7 @@ initializeCasteControl({
 initializeCasteControl({
     religionId: "343227",
     casteId: "346578",
-    categoryId: "9999999",
+    categoryId: "346692",
     serialId: "3432558888",
     resolutionId: "34323077777",
     gazzettenoId: "3448297777",
@@ -6648,17 +6648,19 @@ $("input[name='339161']").on("change", function () {
     }
 
     function updateCombinedCaste() {
-        var caste = ($('#346578').val() || '').trim().toLowerCase();
+        var casteRaw = $('#346578').val() || '';
+        var caste = casteRaw.trim().toLowerCase();
         var isOther = caste === 'others';
 
         $('#346594').closest('.trow').toggle(isOther);
 
-        $('#346595').val(
-            isOther ? $('#346594').val() : $('#346578').val()
-        );
+        if (!isOther) {
+            $('#346594').val('');
+        }
+
+        var finalVal = isOther ? ($('#346594').val() || '').trim() : casteRaw;
+        $('#346595').val(finalVal);
     }
-
-
 
     // ONLOAD
     updateGeneralCaste();
@@ -6678,7 +6680,7 @@ $("input[name='339161']").on("change", function () {
     });
 
     // Combined CASTE CHANGE
-    $("#346578, #346594").on("input change", function () {
+    $("#346578, #346594").on("input change focus blur mousedown", function () {
         updateCombinedCaste();
     });
 
@@ -7478,66 +7480,299 @@ $(document).on("change", "input[name='341869']", function () {
 refreshCertificate();
 
 
+function initializeCombinedCertCascade(config) {
 
-function toggleCombinedCertFields_RIVAO() {
-    var isCasteChecked = $('#341869_5').is(':checked');
-    var purposeVal = $('#346598').val();
+  // Required
+  var purposeId   = config.purposeId;        // 346596
+  var welfareVal  = config.welfareValue || '3';
+  var certId      = config.certId;            // 346584 (radio group name)
+  var yesVal      = config.certYesValue || '1';
+  var includesId  = config.includesId;        // 346670 (checkbox group name)
+  var casteOptId  = config.casteOptionId;     // 346670_3 (the "Caste" checkbox id)
+  var purposeTxtId= config.purposeTextId;     // 346585
+  var casteId     = config.casteId;           // 346586 (search-dropdown input)
+  var othersId    = config.othersId;          // 346587
+  var syncMap = config.syncMap || [];
 
-    if (isCasteChecked && purposeVal === '3') {
-        $('#346576_1').closest('.trow').show();
-    } else {
-        $('#346576_1').closest('.trow').hide();
-        $('input[name="346576"]').prop('checked', false);
-        hideCombinedCertDetails_RIVAO();
+  function getRow(id) {
+    var $el = $('#' + id);
+    if ($el.length === 0) {
+      $el = $('[name="' + id + '"]').first();
     }
-}
+    return $el.closest('.trow');
+  }
 
-function toggleCombinedCertDetails_RIVAO() {
-    var combinedSelected = $('input[name="346576"]:checked').val();
+  function showRow(id) { getRow(id).show(); }
+  function hideRow(id) { getRow(id).hide(); }
 
-    if (combinedSelected === '1') { // Yes
-        $('#346577').closest('.trow').show();
-        $('#346578').closest('.trow').show();
-        updateCombinedCaste_RIVAO(); // decide 346594 visibility based on current 346578 value
+  function applyCascade() {
+
+    var purpose = $('#' + purposeId).val();
+
+    if (purpose === welfareVal) {
+      showRow(certId);
     } else {
-        hideCombinedCertDetails_RIVAO();
+      hideRow(certId);
+      hideRow(includesId);
+      hideRow(purposeTxtId);
+      hideRow(casteId);
+      hideRow(othersId);
+      return;
     }
+
+    var combinedCert = $('input[name="' + certId + '"]:checked').val();
+
+    if (combinedCert === yesVal) {
+      showRow(includesId);
+      showRow(purposeTxtId);
+    } else {
+      hideRow(includesId);
+      hideRow(purposeTxtId);
+      hideRow(casteId);
+      hideRow(othersId);
+      return;
+    }
+
+    var casteChecked = $('#' + casteOptId).is(':checked');
+
+    if (casteChecked) {
+      showRow(casteId);
+    } else {
+      hideRow(casteId);
+      hideRow(othersId);
+      return;
+    }
+
+    var casteVal = $.trim($('#' + casteId).val() || '').toUpperCase();
+
+    if (casteVal === 'OTHERS') {
+      showRow(othersId);
+    } else {
+      hideRow(othersId);
+    }
+  }
+
+  function initialHide() {
+    hideRow(certId);
+    hideRow(includesId);
+    hideRow(purposeTxtId);
+    hideRow(casteId);
+    hideRow(othersId);
+  }
+
+  function applySync() {
+    $.each(syncMap, function (_, pair) {
+      var isChecked = $('#' + pair.from).is(':checked');
+
+      if (isChecked && !$('#' + pair.to).is(':checked')) {
+        $('#' + pair.to).prop('checked', true); // no .trigger('change') here
+      }
+    });
+
+    if (typeof refreshCertificate === 'function') {
+      refreshCertificate();
+    }
+  }
+
+  $('#' + purposeId).on('change', applyCascade);
+  $('input[name="' + certId + '"]').on('change', applyCascade);
+  $('input[name="' + includesId + '"]').on('change', function () {
+    applySync();
+    applyCascade();
+  });
+  $('#' + casteId).on('input change', applyCascade);
+  $(document).on('mousedown', '#' + casteId + ' ~ div > div', function () {
+    setTimeout(applyCascade, 0);
+  });
+
+  initialHide();
+  applyCascade();
+  applySync();
 }
 
-function hideCombinedCertDetails_RIVAO() {
-    $('#346577').closest('.trow').hide();
-    $('#346578').closest('.trow').hide();
-    $('#346594').closest('.trow').hide();
+  initializeCombinedCertCascade({
+    purposeId:     '346598',
+    certId:        '346576',
+    includesId:    '346672',
+    casteOptionId: '346672_3',
+    purposeTextId: '346577',
+    casteId:       '346578',
+    othersId:      '346594',
+    syncMap: [
+      { from: '346672_1', to: '341869_1' }, // Residence -> Residence
+      { from: '346672_2', to: '341869_3' }, // Income -> Income
+      { from: '346672_3', to: '341869_5' }  // Caste -> Caste/Community (Puducherry - Educational/Beneficiary)
+    ]
+  });
+
+
+// ----------------------------------------------------------------------
+// Function to mirror caste row visibility and build "recognized as" sentence
+//-----------------------------------------------------------------------
+
+function initializeCasteExtras(config) {
+
+  var casteId       = config.casteId;        // 346578 (same as main cascade)
+  var extraShowId   = config.extraShowId;    // 346692 — mirrors caste row visibility
+  var recognizedId  = config.recognizedId;   // 346691 — value used inside the sentence
+  var paraTargetId  = config.paraTargetId;   // <-- id of the field the sentence gets written into
+
+  function getRow(id) {
+    var $el = $('#' + id);
+    if ($el.length === 0) {
+      $el = $('[name="' + id + '"]').first();
+    }
+    return $el.closest('.trow');
+  }
+
+  function isVisible(id) {
+    return getRow(id).is(':visible');
+  }
+
+  function applyExtras() {
+    // Mirror 346578's row visibility onto 346692
+    var casteRowVisible = isVisible(casteId);
+
+    if (casteRowVisible) {
+      getRow(extraShowId).show();
+    } else {
+      getRow(extraShowId).hide();
+      $('#' + extraShowId).val('');
+    }
+
+    // Build the "recognized as" sentence into paraTargetId
+    if (paraTargetId) {
+      if (casteRowVisible) {
+        var recognizedVal = $.trim($('#' + recognizedId).val() || '');
+        var sentence = recognizedVal;
+        $('#' + paraTargetId).val(sentence);
+      } else {
+        $('#' + paraTargetId).val('');
+      }
+    }
+  }
+
+  $('#' + recognizedId).on('input change', applyExtras);
+  $(document).on('mousedown', '#' + recognizedId + ' ~ div > div', function () {
+    setTimeout(applyExtras, 0);
+  });
+
+  $('#' + casteId).on('input change', function () {
+    setTimeout(applyExtras, 0);
+  });
+  $(document).on('mousedown', '#' + casteId + ' ~ div > div', function () {
+    setTimeout(applyExtras, 50); // slightly after cascade's own toggle
+  });
+  $(document).on('change', 'input[name="346670"], input[name="' + config.certGroupName + '"]', function () {
+    setTimeout(applyExtras, 0);
+  });
+
+  applyExtras();
 }
 
-function updateCombinedCaste_RIVAO() {
-    var caste = ($('#346578').val() || '').trim().toLowerCase();
-    var isOther = caste === 'others';
-
-    $('#346594').closest('.trow').toggle(isOther);
-
-    $('#346594').val(
-        isOther ? $('#346594').val() : $('#346578').val()
-    );
-}
-
-$(document).ready(function () {
-    toggleCombinedCertFields_RIVAO();
-    toggleCombinedCertDetails_RIVAO();
-
-    $('#341869_5').on('change', function () {
-        toggleCombinedCertFields_RIVAO();
-    });
-
-    $('#346598').on('change', function () {
-        toggleCombinedCertFields_RIVAO();
-    });
-
-    $('input[name="346576"]').on('change', function () {
-        toggleCombinedCertDetails_RIVAO();
-    });
-
-    $('#346578, #346594').on('input change', function () {
-        updateCombinedCaste_RIVAO();
-    });
+initializeCasteExtras({
+  casteId:      '346578',
+  extraShowId:  '346693',
+  recognizedId: '346692',
+  paraTargetId: '346693',
+  certGroupName: '346576'
 });
+
+// ----------------------------------------------------------------------
+// Function to set Residence / Caste / Income Para text (Combined Certificate)
+//-----------------------------------------------------------------------
+
+function setResidenceParaText() {
+  var selectedValues = $("input[name='346672']:checked")
+    .map(function () { return $(this).val(); })
+    .get();
+
+  if ($.inArray("1", selectedValues) !== -1) {
+    var years = $("#345705").val();
+
+    var residenceText =
+      " has Continuous Residence for <strong>" + years
+       +
+      "</strong> years preceding from the date of issue of this Certificate";
+
+    $("#346673").val(residenceText);
+  } else {
+    $("#346673").val("");
+  }
+}
+
+function setCasteParaText() {
+  var selectedValues = $("input[name='346672']:checked")
+    .map(function () { return $(this).val(); })
+    .get();
+
+  if ($.inArray("3", selectedValues) !== -1) {
+    var name          = $("#346614").val();
+    var casteGroup    = $("#343227").val();
+    var caste         = $("#346595").val();
+    var recognizedVal = $.trim($("#346693").val() || '');
+
+    var casteText =
+      name +
+      " belongs to the <strong>" +
+      casteGroup +
+      " - " +
+      caste +
+      "</strong> Caste/Community" +
+      (recognizedVal ? " which is recognized as <strong>" + recognizedVal + "</strong>" : "") +
+      ".";
+
+    $("#346674").val(casteText);
+  } else {
+    $("#346674").val("");
+  }
+}
+
+function setIncomeParaText() {
+  var selectedValues = $("input[name='346672']:checked")
+    .map(function () { return $(this).val(); })
+    .get();
+
+  if ($.inArray("2", selectedValues) !== -1) {
+    var name         = $("#346615").val();
+    var incomeFigure = $("#342058").val();
+    var incomeWords  = $("#342059").val();
+    var year          = $("#342348").val();
+
+    var incomeText =
+      name +
+      " annual family income is <strong>₹" +
+      incomeFigure +
+      " (Rupees " +
+      incomeWords +
+      ")</strong> during the year <strong>" +
+      year +
+      "</strong>.";
+
+    $("#346675").val(incomeText);
+  } else {
+    $("#346675").val("");
+  }
+}
+
+// Master refresh — call this whenever any dependency changes
+function setCombinedCertificateText() {
+  setResidenceParaText();
+  setCasteParaText();
+  setIncomeParaText();
+}
+
+// Initial load
+setCombinedCertificateText();
+
+// Update when any of the three checkboxes change
+$("input[name='346672']").on("change", function () {
+  setCombinedCertificateText();
+});
+
+// Update when any source field changes
+$("#342386, #343227, #346578, #346594, #345705, #346614, #343227, #346595, #346615, #342058, #342059, #342348, #346693").on("change input", function () {
+  setCombinedCertificateText();
+});
+
+
