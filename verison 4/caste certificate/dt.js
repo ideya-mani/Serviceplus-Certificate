@@ -564,7 +564,7 @@ function updateGenerateCertificates() {
         "MALAKURAVAN": "HINDU",
         "MARUDHA NAIDU": "HINDU",
         "MEENAVA CHETTIAR": "HINDU",
-        "MUKYA": "HINDU",
+        "MUKAYA": "HINDU",
         "PALAYAPATTU NAIDU": "HINDU",
         "PATTINAVA CHETTIAR": "HINDU",
         "PERIKA": "HINDU",
@@ -3782,7 +3782,7 @@ var casteMaster = {
       },
     },
     {
-      caste: "MUKYA",
+      caste: "MUKAYA",
       STATE: {
         category: "MBC",
         serial: "5",
@@ -6995,6 +6995,7 @@ function commonCasteVisibility() {
 
         certificateFields: [
             "345780",
+            "347345",
             "345781",
             "345782",
             "345783",

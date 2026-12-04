@@ -3170,7 +3170,7 @@ var casteMaster = {
       },
     },
     {
-      caste: "MUKYA",
+      caste: "MUKAYA",
       STATE: {
         category: "MBC",
         serial: "5",
@@ -6424,6 +6424,7 @@ function commonCasteVisibility() {
 
         certificateFields: [
             "345727",
+            "347343",
             "345728",
             "345729",
             "345730",
